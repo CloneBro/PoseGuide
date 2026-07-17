@@ -19,7 +19,7 @@ from poseguide.render.overlay import (
     write_guidance_overlay,
 )
 from poseguide.render.svg import render_pose_svg
-from poseguide.eval.metrics import evaluate_scenes
+from poseguide.eval.metrics import evaluate_scenes, ranking_report
 from poseguide.train.toy_train import train_toy
 
 app = typer.Typer(
@@ -306,6 +306,63 @@ def _build_markdown_report(report: dict, top: int) -> str:
         overlap = ", ".join(str(x) for x in (row.get("overlap") or []))
         lines.append(f"| {scene} | {hit} | {top_poses} | {overlap} |")
     return "\n".join(lines) + "\n"
+
+
+@eval_app.command("report")
+def eval_report(
+    top: int = typer.Option(3, "--top", "-k", min=1, max=20),
+    json_out: bool = typer.Option(False, "--json", help="Print full JSON instead of table"),
+) -> None:
+    """Ranking quality report: hit@k, MRR, and family confusion matrix over labeled scenes."""
+    import json
+    from poseguide.config import RUNS_DIR
+
+    report = ranking_report(top_k=top)
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    path = RUNS_DIR / "eval_report.json"
+    path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    n = report["n_labeled"] or 1
+    console.print(
+        f"[green]hit@{top}[/green]={report['hit_at_k']} "
+        f"[cyan]MRR[/cyan]={report['mrr']} "
+        f"n={report['n_labeled']}/{report['n_scenes']}"
+    )
+    if json_out:
+        console.print_json(data=report)
+    else:
+        # Per-scene table
+        t = Table(title=f"eval report (hit@{top}, MRR)")
+        t.add_column("Scene")
+        t.add_column("MRR")
+        t.add_column("Hit")
+        t.add_column("Top pose")
+        t.add_column("Expected")
+        for row in report.get("rows", []):
+            t.add_row(
+                str(row.get("scene", "?")),
+                f"{row.get('mrr', 0):.4f}",
+                "yes" if row.get("hit") else "no",
+                str(row.get("recs", [[]])[0]) if row.get("recs") else "-",
+                ", ".join(str(x) for x in (row.get("expected") or [])),
+            )
+        console.print(t)
+        # Confusion matrix
+        conf = report.get("confusion_matrix", {})
+        if conf:
+            ct = Table(title="Family confusion matrix (true → predicted)")
+            families = report.get("families", [])
+            ct.add_column("true \\ pred")
+            for fam in families:
+                ct.add_column(fam)
+            for true_fam in families:
+                row_cells = [true_fam]
+                for pred_fam in families:
+                    count = conf.get(true_fam, {}).get(pred_fam, 0)
+                    row_cells.append(str(count) if count else "-")
+                ct.add_row(*row_cells)
+            console.print(ct)
+    console.print(f"Report: {path}")
 
 
 @poses_app.command("search")
