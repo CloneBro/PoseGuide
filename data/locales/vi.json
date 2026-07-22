@@ -1,0 +1,74 @@
+{
+  "poses": {
+    "arms_crossed": {
+      "name": "Hai Tay Đứng Chéo",
+      "tips": [
+        "Giữ vai thư giãn",
+        "Cằm hơi xuống để có đường nét hàm mạnh mẽ"
+      ]
+    },
+    "arms_raised": {
+      "name": "Hai Tay Nâng Lên",
+      "tips": [
+        "Giữ vai xuống và sau lưng thẳng",
+        "Nhìn ngang hoặc hơi lên trên"
+      ]
+    },
+    "back_to_camera": {
+      "name": "Lưng Đối Với Camera",
+      "tips": [
+        "Vai thẳng, vai sau cùng mức",
+        "Chân hơi afast để cân bằng"
+      ]
+    },
+    "backpack_turn": {
+      "name": "Quay Với Túi Xách",
+      "tips": [
+        "Giữ vai thẳng",
+        "Quay cơ thể từ đầu đội chân đến vai"
+      ]
+    },
+    "hands_on_hips": {
+      "name": "Hai Tay Đặt Về Hông",
+      "tips": [
+        "Khốp vai về sau và xuống",
+        "Đặt tay lên hông với ngón tay hướng về trước"
+      ]
+    },
+    "hands_in_pockets": {
+      "name": "Hai Tay Trong Túi",
+      "tips": [
+        "Đeo tự nhiên, không co nghẹt",
+        "Chỉ để ngón cái bên ngoài nếu muốn"
+      ]
+    },
+    "arms_crossed_chest": {
+      "name": "Hai Tay Chéo Ngực",
+      "tips": [
+        "Giữ vai th年和",
+        "Chạm nhẹ nhàng vào vai đối diện"
+      ]
+    },
+    "hands_behind_back": {
+      "name": "Hai Tay Sau Lưng",
+      "tips": [
+        "Chắp tay sau lưng một cách tự nhiên",
+        "Thân thân thẳng, ngực nở ra"
+      ]
+    },
+    "one_hand_on_hip": {
+      "name": "Một Tay Trên Hông",
+      "tips": [
+        "Tay trên hông với khuỷu形成角度",
+        "Đối tay nghiêng nhẹ về phía перед"
+      ]
+    },
+    "hands_forward": {
+      "name": "Hai Tay Nguyễn Tiến",
+      "tips": [
+        "Ngón tay dễ dàng cong nhẹ",
+        "Vai thoải mái, không opgep"
+      ]
+    }
+  }
+}

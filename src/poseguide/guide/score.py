@@ -112,7 +112,34 @@ def _score_from_image(pose_id: str, image_path: Path) -> dict:
     }
 
 
+def score_subject_toy(pose_id: str, subject_path: Path) -> dict:
+    """
+    Score a subject against a pose using the toy model (offline default).
+    
+    This function provides an explicit API for toy model scoring.
+    """
+    return _score_toy(pose_id, subject_path)
+
+
+def score_subject_mediapipe(pose_id: str, image_path: Path) -> dict:
+    """
+    Score a subject against a pose using MediaPipe (requires vision extra).
+    
+    This function provides an explicit API for MediaPipe scoring.
+    """
+    return _score_from_image(pose_id, image_path)
+
+
 def score_subject_against_pose(pose_id: str, subject_path: Path) -> dict:
+    """
+    Score a subject against a pose with automatic fallback.
+    
+    Tries toy model first (JSON subject), falls back to MediaPipe if:
+    1. Subject file is not valid JSON (assumed to be image)
+    2. POSEGUIDE_POSE_MODEL environment variable is set
+    
+    Maintains backward compatibility: offline default is toy model.
+    """
     # First, try to load as JSON (existing subject file)
     try:
         subject = load_subject(subject_path)

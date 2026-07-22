@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+from poseguide.config import POSES_DIR, SAMPLES_DIR, SCENES_DIR
+
+# Translation caches
+_translations: dict[str, dict] = {}  # lang -> {pose_id: {name: str, tips: list[str]}}
+_current_language: str | None = None
+
+
+def set_language(lang: str | None) -> None:
+    """Set the global language for pose translations.
+    If lang is None or no translation file exists, translations are disabled.
+    """
+    global _current_language
+    _current_language = lang
+    if lang is None:
+        _translations.clear()
+        return
+    # Load translation file for the given language
+    trans_file = POSES_DIR.parent / "locales" / f"{lang}.json"
+    if trans_file.is_file():
+        try:
+            data = json.loads(trans_file.read_text(encoding="utf-8"))
+            # Expected structure: { "poses": { "pose_id": { "name": "...", "tips": [...] } } }
+            poses_data = data.get("poses", {})
+            _translations[lang] = poses_data
+        except Exception:
+            # If loading fails, disable translations for this language
+            _translations[lang] = {}
+    else:
+        _translations[lang] = {}
+
+
+def _list_json(directory: Path) -> list[Path]:
+    if not directory.exists():
+        return []
+    return sorted(directory.glob("*.json"))
+
+
+def list_pose_files(directory: Path | None = None) -> list[Path]:
+    return _list_json(directory or POSES_DIR)
+
+
+def list_scene_files(directory: Path | None = None) -> list[Path]:
+    return _list_json(directory or SCENES_DIR)
+
+
+def list_sample_files(directory: Path | None = None) -> list[Path]:
+    return _list_json(directory or SAMPLES_DIR)
+
+
+def load_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_pose(path: Path) -> dict:
+    payload = load_json(path)
+    payload.setdefault("id", path.stem)
+    payload.setdefault("name", path.stem.replace("_", " ").title())
+    payload.setdefault("tags", [])
+    payload.setdefault("standing", True)
+    joints = payload.get("joints") or {}
+    payload["joint_vector"] = joints_to_vector(joints)
+
+    # Apply translations if a language is set
+    lang = _current_language
+    if lang and lang in _translations:
+        trans = _translations[lang].get(payload["id"])
+        if trans:
+            # Override name and tips if provided in translation
+            if "name" in trans and isinstance(trans["name"], str):
+                payload["name"] = trans["name"]
+            if "tips" in trans and isinstance(trans["tips"], list):
+                # Ensure each tip is a string
+                payload["tips"] = [str(t) for t in trans["tips"]]
+    return payload
+
+
+def load_scene(path: Path) -> dict:
+    payload = load_json(path)
+    payload.setdefault("id", path.stem)
+    payload.setdefault("tags", [])
+    payload.setdefault("mood", [])
+    return payload
+
+
+def load_subject(path: Path) -> dict:
+    payload = load_json(path)
+    joints = payload.get("joints") or {}
+    payload["joint_vector"] = joints_to_vector(joints)
+    payload.setdefault("id", path.stem)
+    return payload
+
+
+def joints_to_vector(joints: dict) -> np.ndarray:
+    """
+    Flatten a small standing skeleton into a fixed feature vector.
+    Expected keys (optional): nose, l_shoulder, r_shoulder, l_hip, r_hip,
+    l_elbow, r_elbow, l_wrist, r_wrist, l_knee, r_knee, l_ankle, r_ankle.
+    """
+    order = [
+        "nose",
+        "l_shoulder",
+        "r_shoulder",
+        "l_elbow",
+        "r_elbow",
+        "l_wrist",
+        "r_wrist",
+        "l_hip",
+        "r_hip",
+        "l_knee",
+        "r_knee",
+        "l_ankle",
+        "r_ankle",
+    ]
+    vec: list[float] = []
+    for key in order:
+        xyz = joints.get(key) or [0.0, 0.0, 0.0]
+        if not isinstance(xyz, (list, tuple)) or len(xyz) < 2:
+            vec.extend([0.0, 0.0, 0.0])
+        else:
+            x = float(xyz[0])
+            y = float(xyz[1])
+            z = float(xyz[2]) if len(xyz) > 2 else 0.0
+            vec.extend([x, y, z])
+    return np.asarray(vec, dtype=np.float64)
+
+
+def scene_tag_set(scene: dict) -> set[str]:
+    tags = [str(t).strip().lower() for t in (scene.get("tags") or [])]
+    mood = [str(m).strip().lower() for m in (scene.get("mood") or [])]
+    return {t for t in tags + mood if t}
